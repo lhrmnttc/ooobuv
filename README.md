@@ -101,7 +101,81 @@ docker compose start
 и выводит количество таблиц в базе данных.
 После успешного выполнения сервис завершает работу с кодом 0.
 
-Файлы .env и config.ini не публикуются в репозитории.
+## Постоянное хранение и сети
+
+Для сохранения данных PostgreSQL используется именованный том
+db_data, подключённый к каталогу /var/lib/postgresql/data.
+Том позволяет сохранять данные при удалении и пересоздании
+контейнера базы данных.
+
+### Резервное копирование
+
+Создание каталога для резервных копий:
+
+    mkdir backups
+
+Создание резервной копии базы данных:
+
+    docker compose exec db pg_dump -U postgres -d ooobuv -f /tmp/shoe_store_before_volume.sql
+
+Копирование резервной копии на компьютер:
+
+    docker compose cp db:/tmp/shoe_store_before_volume.sql ./backups/shoe_store_before_volume.sql
+
+Каталог backups исключён из Git.
+
+### Восстановление базы данных
+
+Восстановление выполняется в пустую базу данных.
+
+    docker compose cp ./backups/shoe_store_before_volume.sql db:/tmp/restore.sql
+
+    docker compose exec db psql -v ON_ERROR_STOP=1 -U postgres -d ooobuv -f /tmp/restore.sql
+
+Проверка подключения и количества таблиц:
+
+    docker compose run --rm db-check
+
+### Проверка сохранности данных
+
+Принудительное пересоздание контейнера PostgreSQL:
+
+    docker compose up -d --force-recreate db
+
+Данные сохраняются в именованном томе db_data.
+
+### Сетевое взаимодействие
+
+Сервисы db и db-check подключены к пользовательской
+сети shoe-backend с драйвером bridge.
+
+Адрес подключения внутри Docker: db:5432.
+
+Адрес подключения приложения Windows: 127.0.0.1:5433.
+
+Порт PostgreSQL опубликован только на локальном интерфейсе
+компьютера.
+
+Проверка сети:
+
+    docker network ls
+
+    docker compose port db 5432
+
+### Остановка и запуск
+
+    docker compose stop
+
+    docker compose start
+
+Команда docker compose down удаляет контейнеры и сети
+проекта, но сохраняет именованные тома.
+
+Не рекомендуется выполнять docker compose down -v,
+так как эта команда удаляет том с данными PostgreSQL.
+
+Именованный том не заменяет резервное копирование.
+
 
 ## Автор 
 Дрябина Татьяна, ПКС-42
