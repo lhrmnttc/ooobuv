@@ -21,3 +21,12 @@ config.ini
 tables/
 
 backups/
+
+# PyInstaller
+build/
+dist/
+
+# Комплект поставки
+ShoeStore-release/
+ShoeStore-release.zip
+ShoeStore-Archive-Test/

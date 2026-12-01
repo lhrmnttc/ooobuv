@@ -9,12 +9,23 @@ import psycopg  # psycopg3, pip install psycopg[binary]
 import configparser
 from pathlib import Path
 
+# ---------- ПУТИ К РЕСУРСАМ И КОНФИГУРАЦИИ ----------
+
+BUNDLE_DIR = Path(__file__).resolve().parent
+
+
+def external_config_path():
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "config.ini"
+
+    return BUNDLE_DIR / "config.ini"
+
 # ---------- НАСТРОЙКИ БАЗЫ ДАННЫХ ----------
 
 def get_connection():
     config = configparser.ConfigParser()
 
-    config_path = Path(__file__).resolve().parent / "config.ini"
+    config_path = external_config_path()
 
     if not config.read(config_path, encoding="utf-8"):
         raise FileNotFoundError("Файл config.ini не найден")
@@ -2264,4 +2275,5 @@ def main():
 
 
 if __name__ == "__main__":
+    os.chdir(BUNDLE_DIR)
     main()
